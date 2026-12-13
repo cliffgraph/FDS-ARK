@@ -1,0 +1,262 @@
+;;; UTF-8(BOMなし。BOM付きはNGです)
+;;;
+;;; FDS-ARK (RP2350B firmware)
+;;; Copyright (c) 2023-2026 Harumakkin.
+;;; SPDX-License-Identifier: MIT
+
+;----------------------------------------------------------------------------------------------
+; CT-ARK2 要素
+;----------------------------------------------------------------------------------------------
+.program pio_cartridge_waveshare
+.side_set 1				; bit0=GP31(RP_DT_DIR,0=EN)
+.origin 0
+start:
+	mov x, null			side 0b0
+	nop					side 0b0 [2]
+start_wait0:
+	wait 1 gpio 28		side 0b0		; /SLRW が非アクティブになるまで待つ
+	wait 0 gpio 28		side 0b0		; /SLRW がアクティブになるまで待つ
+	nop					side 0b0 [3]
+	nop					side 0b0 [3]
+ 
+	; 制御、データ、アドレスバスの計31bitを読み込んでisrへ格納する（上位へ渡す）
+	in pins,31			side 0b0		; {制御バス、アドレスバス、データバス}31bitを読み込む
+	;
+	jmp pin start_wait0	side 0b0		; /RD が非アクティブならメモリライトと判断し、やることないので先頭に戻る
+
+rd_func:
+	pull				side 0b0		; 上位からのデータがosrに格納されるまで待つ。
+	jmp pin start_wait0	side 0b0		; /RD を再度調べ、/RDが非アクティブなら出力期間外なので出力をあきらめる
+	;
+	mov y, osr			side 0b1		; 上位からのデータを一旦 y へ退避し、
+	mov osr, !x			side 0b1		; データバスバッファをMSX←Picoに切り替える
+	out pindirs, 8		side 0b1
+	;
+	mov osr, y			side 0b1 		; 
+	out pins, 8			side 0b1 		; GPIO先頭8本にデータ出力
+	;
+	wait 1 gpio 28		side 0b1		; /SLRW が非アクティブになるまで待つ
+	out pindirs, 8		side 0b0		; OSRの残りの16ビットの内8ビット分を使用して、GPIO先頭8本を入力に設定する
+	jmp start			side 0b0 		; 先頭に戻る
+
+% c-sdk {
+static inline void pio_program_init(
+	pio_sm_config c,
+	PIO pio,
+	uint state_machine,
+	uint prog_addr,
+	uint start_gpio,	// GP_D0
+	uint gpio_num,		// 
+	uint gpio_jmp_pin,	// GP_RD
+	uint start_spin,
+	uint spin_num
+){
+	// PIOの動作クロック
+	sm_config_set_clkdiv(&c, 1.0f );	// 1.0f = 分周なし
+
+	for (uint t = 0; t < gpio_num; ++t)
+	 	pio_gpio_init( pio, start_gpio + t);
+	pio_sm_set_consecutive_pindirs(pio, state_machine, start_gpio, gpio_num, false/*IN*/);
+
+	sm_config_set_out_pins(&c, start_gpio, 8);
+	sm_config_set_out_shift(&c, true, false, gpio_num);		// shift right, manual-pull, threshold
+	sm_config_set_in_pins(&c, start_gpio);
+	sm_config_set_in_shift(&c, false, true, gpio_num);		// shift left, auto-push, threshold
+
+	// IN命令を実行すると、start_gpio+0のGPIOの値がbit0、start_gpio+1のGPIOの値がbit1 
+	// というようにマッピングされた"値"が生成され、
+	// ISRは指定ビット数分シフトして空いた領域に、この"値"が論理和される。
+	// ISRのシフト方向の設定と、"値"の構造（各ビットとGPIOの関係）は関係が無いことに注意する。
+	// 本プログラムでは、ISRには、最上位ビットから
+	// [x][/RD][/WR][/IORQ],[/SLTSL][/SIRW][x][x],[A15-A8],[A7-A0],[D7-D0]
+
+	// sideset
+	for (uint t = 0; t < spin_num; ++t)
+		pio_gpio_init( pio, start_spin + t);	// この時点で、pio_gpio_initされたGPIOピンはLレベルになるようだ
+	pio_sm_set_consecutive_pindirs(pio, state_machine, start_spin, spin_num, true/*OUT*/);
+	sm_config_set_sideset_pins(&c, start_spin);
+
+	// 
+	sm_config_set_jmp_pin(&c, gpio_jmp_pin);
+	pio_sm_clear_fifos(pio, state_machine);
+
+	// Start
+	pio_sm_init(pio, state_machine, prog_addr, &c);
+	pio_sm_set_enabled(pio, state_machine, true);
+}
+
+static inline void pio_cartridge_waveshare_program_init(
+	PIO pio,
+	uint state_machine,
+	uint prog_addr,
+	uint start_gpio,	// GP_D0_A0
+	uint gpio_num,		// GP_PICO_X_A15 - GP_D0_A0 + 1;
+	uint gpio_jmp_pin,	// GP_RD_A9
+	uint start_spin,
+	uint spin_num
+){
+	pio_sm_config c = pio_cartridge_waveshare_program_get_default_config(prog_addr);
+	pio_program_init(c, pio, state_machine, prog_addr, start_gpio, gpio_num, gpio_jmp_pin, start_spin, spin_num);
+}
+
+%}
+
+;----------------------------------------------------------------------------------------------
+; FDS-ARK 要素
+;----------------------------------------------------------------------------------------------
+;---------------------------------------------------
+; 読み込み
+;---------------------------------------------------
+.program mfm_edge_counter
+
+public start:
+	; --- 1. 立ち下がりを待つ ---
+	wait 1 pin 0        ; /READ DATA(0) が HIGH(1) になるのを待つ
+	wait 0 pin 0        ; /READ DATA(0) が LOW(0) になるのを待つ
+
+	; --- 2. LOW の期間をカウントする ---
+start_count_low_width:
+	set x, 0            
+	mov x, ~x            		; X = 0xFFFFFFFF (初期値)
+count_low_width:
+	jmp pin, count_low_fin      ; ピンが HIGH (1)だったららカウント終了
+	jmp x--, count_low_width    ; Xを1減らしてループ (1ループ2サイクル)
+count_low_fin:
+	mov isr, x                  ; LOW期間カウントダウン値を送る、0は制限時間切れ
+	push block
+
+	; --- 3. HIGH の期間をカウントする ---
+	set x, 0            
+	mov x, ~x                   ; X = 0xFFFFFFFF (再初期値)
+count_high_width:
+	jmp pin, count_up           ; ピンが HIGH (1)の間は計測
+	jmp count_high_fin          ; ピンが LOW(0)になったら、終了
+count_up:
+	jmp x--, count_high_width   ; HIGH の間、Xを1減らしてループ
+	mov isr, x                  ; 時間切れ
+	push block          
+	jmp start
+count_high_fin:
+	mov isr, x                  ; カウントダウン途中の X の値を送る（パルスの「太さ」）
+	push block                  ;
+	jmp start_count_low_width
+
+; =====================================================================
+; C言語向け初期化関数 (インラインC)
+; =====================================================================
+% c-sdk {
+static inline void mfm_edge_counter_program_init(
+	PIO pio, uint sm, uint offset, pio_sm_config &c, uint pin_read_data ) {
+
+	// INピン（入力ピン）の設定
+	// /READ DATAピンを「IN命令（および wait / jmp pin）」の対象として登録する
+	sm_config_set_in_pins(&c, pin_read_data);
+	sm_config_set_jmp_pin(&c, pin_read_data); // jmp pin 命令用にも必要
+
+	// GPIOの役割をPIOに割り当て、プルアップを有効化（実機信号の安定化）
+	pio_gpio_init(pio, pin_read_data);
+	pio_sm_set_consecutive_pindirs(pio, sm, pin_read_data, 1, false/*IN*/);
+	gpio_pull_up(pin_read_data);
+
+	// 3. FIFOとシフトレジスタの設定
+	// 今回は手動で push (noblock) するため、オートプッシュは「無効 (false)」
+	// 32ビット（フルサイズ）のデータをそのまま送るのでビット数は32
+	sm_config_set_in_shift(&c, false, false, 32);
+
+	// 4. PIOの動作クロック（分周比）の設定
+	// 例として 20MHz (1サイクル = 0.05μs) で動かす設定
+	// RP2350のシステムクロックから計算
+	float div = (float)clock_get_hz(clk_sys) / (20.0f*1000*1000);
+	sm_config_set_clkdiv(&c, div);
+
+	// 5. 設定をステートマシンに反映し、開始位置を指定
+	pio_sm_init(pio, sm, offset, &c);
+
+	// 6. ステートマシンは無効化のまま
+	pio_sm_set_enabled(pio, sm, false);
+	return;
+
+}
+%}
+
+;---------------------------------------------------
+; 書き込み
+;---------------------------------------------------
+.program mfm_cell_encoder
+.side_set 1
+
+public start:
+	pull block          side 0  ; CPUから32ビットのパルス配置データを受け取る
+	set y, 31           side 0  ; 32ビット（16セル×2バイト分）ループするカウンタ
+
+bit_loop:
+	out x, 1            side 0  ; 1ビット（セルのパルス有無）をXに引っ張り出す
+	jmp !x, nopluse     side 0  ; 0（パルスなし）ならLOWのまま時間を潰す
+
+	; --- パルスあり（1）の場合 ---
+	nop                 side 1 [3] ; 4サイクル（約0.34μs）だけHIGHパルスを出す
+	nop					side 0 [2] ;
+	nop					side 0 [7]
+	jmp check_loop      side 0 [7] ; 残りの時間はLOWに戻して待機
+
+nopluse:
+	; --- パルスなし（0）の場合 ---
+	nop                 side 0 [7]; LOWのまま時間を潰す
+	nop					side 0 [7]
+	nop					side 0 [4]
+
+check_loop:
+	jmp y--, bit_loop   side 0  ; 32ビット分終わるまで繰り返す
+	jmp start           side 0  ; 次の32ビットを待つ
+
+; =====================================================================
+; C言語向け初期化関数 (インラインC)
+; =====================================================================
+% c-sdk {
+static inline void mfm_cell_encoder_program_init(
+	PIO pio, uint sm, uint offset, uint pin_write_data) {
+	
+	// 1. デフォルトの設定オブジェクトを取得
+	pio_sm_config c = mfm_cell_encoder_program_get_default_config(offset);
+
+	// 2. /WRITE DATAピンをサイドセットピン（出力）として登録
+	sm_config_set_sideset_pins(&c, pin_write_data);
+
+	// GPIOの役割をPIOに割り当て、出力に設定する
+	pio_gpio_init(pio, pin_write_data);
+	pio_sm_set_consecutive_pindirs(pio, sm, pin_write_data, 1, true);
+
+	// 3. OUTシフトレジスタ（OSR）の設定
+	// 32ビットのデータを一度に受け取る。手動で pull するためオートプルは「無効 (false)」
+	// 重要： out x, 1 命令でMSB（最上位ビット）から順に取り出すため、シフト方向は「左 (false)」に設定
+	sm_config_set_out_shift(&c, false, false, 32);
+
+	// 4. 【最重要】PIOの動作クロック（分周比）の設定
+	// 1セル＝約5.18μs です。
+	// bit_loopからcheck_loopまでの「1セルを処理するサイクル数」を計算します。
+	// パルスあり：out(1) -> jmp(1) -> nop(1) -> jmp(1) -> jmp(1) = 計5サイクル
+	// パルスなし：out(1) -> jmp(1) -> nop(1) -> jmp(1) = 計4サイクル
+	// 厳密なタイミング調整のため、パルスなし側に1サイクルウェイト（nop）を入れて
+	// どちらのルートを通っても「必ず1セル＝5サイクル」で完結するように後述の微調整を推奨しますが、
+	// ここでは1セル＝6サイクル（約1.157MHz）として動作周波数を設計します。
+	
+	// 1セル(5.187μs) で 6サイクル回すための、PIOの目標駆動周波数を計算
+	// 6サイクル / 0.000005187秒 ≒ 1,156,738 Hz
+//	float target_freq = 1156738.0f;
+	float target_freq = 1156738.0f * 4;
+	float div = (float)clock_get_hz(clk_sys) / target_freq;
+	sm_config_set_clkdiv(&c, div);
+
+	// 5. 設定をステートマシンに反映
+	pio_sm_init(pio, sm, offset, &c);
+
+	// 6. ステートマシンの有効化
+	pio_sm_set_enabled(pio, sm, true);
+	return;
+}
+%}
+
+
+
+
+

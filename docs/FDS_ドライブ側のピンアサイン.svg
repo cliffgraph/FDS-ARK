@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Microsoft Visio、SVG Export により生成 FDS_ドライブ側のピンアサイン.svg ページ - 1 -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ev="http://www.w3.org/2001/xml-events"
+		xmlns:v="http://schemas.microsoft.com/visio/2003/SVGExtensions/" width="2.30545in" height="4.43955in"
+		viewBox="0 0 165.992 319.648" xml:space="preserve" color-interpolation-filters="sRGB" class="st7">
+	<v:documentProperties v:langID="1041" v:metric="true" v:viewMarkup="false"/>
+
+	<style type="text/css">
+	<![CDATA[
+		.st1 {fill:none;stroke:#000000;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
+		.st2 {fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:0.75}
+		.st3 {fill:#000000;font-family:Noto Sans JP;font-size:1.16666em}
+		.st4 {fill:#000000;font-family:Noto Sans JP;font-size:0.833336em}
+		.st5 {fill:#000000;font-family:Noto Sans JP;font-size:1.00001em}
+		.st6 {stroke:#000000;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5}
+		.st7 {fill:none;fill-rule:evenodd;font-size:12px;overflow:visible;stroke-linecap:square;stroke-miterlimit:3}
+	]]>
+	</style>
+
+	<g v:mID="0" v:index="1" v:groupContext="foregroundPage">
+		<title>ページ - 1</title>
+		<v:pageProperties v:drawingScale="0.0393701" v:pageScale="0.0393701" v:drawingUnits="24" v:shadowOffsetX="8.50394"
+				v:shadowOffsetY="-8.50394"/>
+		<g id="group19-1" transform="translate(1.5,-141.077)" v:mID="19" v:groupContext="group">
+			<title>シート.19</title>
+			<g id="shape1-2" v:mID="1" v:groupContext="shape">
+				<title>シート.1</title>
+				<path d="M0 319.65 L0 278.16 L14.82 263.34 L148.17 263.34 L162.99 278.16 L162.99 319.65 L0 319.65 Z" class="st1"/>
+			</g>
+			<g id="shape2-4" v:mID="2" v:groupContext="shape" transform="translate(14.8175,-23.7079)">
+				<title>シート.2</title>
+				<rect x="0" y="313.721" width="133.357" height="5.92699" class="st1"/>
+			</g>
+			<g id="shape3-6" v:mID="3" v:groupContext="shape" transform="translate(17.781,-5.92699)">
+				<title>シート.3</title>
+				<desc>1</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>1</text>			</g>
+			<g id="shape5-9" v:mID="5" v:groupContext="shape" transform="translate(39.7108,-5.92699)">
+				<title>シート.5</title>
+				<desc>3</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>3</text>			</g>
+			<g id="shape6-12" v:mID="6" v:groupContext="shape" transform="translate(61.6407,-5.92699)">
+				<title>シート.6</title>
+				<desc>5</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>5</text>			</g>
+			<g id="shape7-15" v:mID="7" v:groupContext="shape" transform="translate(83.5705,-5.92699)">
+				<title>シート.7</title>
+				<desc>7</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>7</text>			</g>
+			<g id="shape8-18" v:mID="8" v:groupContext="shape" transform="translate(127.43,-5.92699)">
+				<title>シート.8</title>
+				<desc>11</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="10.3722" cy="315.202" width="20.75" height="8.89048"/>
+				<rect x="0" y="310.757" width="20.7445" height="8.89048" class="st2"/>
+				<text x="2.6" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>11</text>			</g>
+			<g id="shape11-21" v:mID="11" v:groupContext="shape" transform="translate(105.5,-5.92699)">
+				<title>シート.11</title>
+				<desc>9</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>9</text>			</g>
+			<g id="shape12-24" v:mID="12" v:groupContext="shape" transform="translate(17.781,-37.0437)">
+				<title>シート.12</title>
+				<desc>2</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>2</text>			</g>
+			<g id="shape13-27" v:mID="13" v:groupContext="shape" transform="translate(39.7108,-37.0437)">
+				<title>シート.13</title>
+				<desc>4</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>4</text>			</g>
+			<g id="shape14-30" v:mID="14" v:groupContext="shape" transform="translate(61.6407,-37.0437)">
+				<title>シート.14</title>
+				<desc>6</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>6</text>			</g>
+			<g id="shape15-33" v:mID="15" v:groupContext="shape" transform="translate(83.5705,-37.0437)">
+				<title>シート.15</title>
+				<desc>8</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="4.44524" cy="315.202" width="8.9" height="8.89048"/>
+				<rect x="0" y="310.757" width="8.89048" height="8.89048" class="st2"/>
+				<text x="0.56" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>8</text>			</g>
+			<g id="shape16-36" v:mID="16" v:groupContext="shape" transform="translate(127.43,-37.0437)">
+				<title>シート.16</title>
+				<desc>12</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="10.3722" cy="315.202" width="20.75" height="8.89048"/>
+				<rect x="0" y="310.757" width="20.7445" height="8.89048" class="st2"/>
+				<text x="2.6" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>12</text>			</g>
+			<g id="shape18-39" v:mID="18" v:groupContext="shape" transform="translate(99.5734,-37.0437)">
+				<title>シート.18</title>
+				<desc>10</desc>
+				<v:textBlock v:margins="rect(0,0,0,0)" v:tabSpace="42.5197"/>
+				<v:textRect cx="10.3722" cy="315.202" width="20.75" height="8.89048"/>
+				<rect x="0" y="310.757" width="20.7445" height="8.89048" class="st2"/>
+				<text x="2.6" y="319.4" class="st3" v:langID="1041"><v:paragraph v:horizAlign="1"/><v:tabList/>10</text>			</g>
+		</g>
+		<g id="shape20-42" v:mID="20" v:groupContext="shape" transform="translate(-292.003,118.485) rotate(-90)">
+			<title>シート.20</title>
+			<desc>VCC(5V)</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="44.8816" cy="315.466" width="89.77" height="8.36364"/>
+			<rect x="0" y="311.284" width="89.7632" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>VCC(5V)</text>		</g>
+		<g id="shape21-45" v:mID="21" v:groupContext="shape" transform="translate(-268.295,118.485) rotate(-90)">
+			<title>シート.21</title>
+			<desc>GND</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="44.8816" cy="315.466" width="89.77" height="8.36364"/>
+			<rect x="0" y="311.284" width="89.7632" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>GND</text>		</g>
+		<g id="shape22-48" v:mID="22" v:groupContext="shape" transform="translate(-245.805,118.485) rotate(-90)">
+			<title>シート.22</title>
+			<desc>BATTERY SENCE</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="44.8816" cy="315.466" width="89.77" height="8.36364"/>
+			<rect x="0" y="311.284" width="89.7632" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>BATTERY SENCE</text>		</g>
+		<g id="shape23-51" v:mID="23" v:groupContext="shape" transform="translate(-225.061,118.485) rotate(-90)">
+			<title>シート.23</title>
+			<desc>VCC OUT</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="44.8816" cy="315.466" width="89.77" height="8.36364"/>
+			<rect x="0" y="311.284" width="89.7632" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>VCC OUT</text>		</g>
+		<g id="shape24-54" v:mID="24" v:groupContext="shape" transform="translate(-203.098,118.485) rotate(-90)">
+			<title>シート.24</title>
+			<desc>MEDIA SET</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="44.8816" cy="315.466" width="89.77" height="8.36364"/>
+			<rect x="0" y="311.284" width="89.7632" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>MEDIA SET</text>		</g>
+		<g id="shape25-57" v:mID="25" v:groupContext="shape" transform="translate(-177.645,118.485) rotate(-90)">
+			<title>シート.25</title>
+			<desc>RESET(STOP MOTOR)</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="59.0548" cy="315.466" width="118.11" height="8.36364"/>
+			<rect x="0" y="311.284" width="118.11" height="8.36364" class="st2"/>
+			<text x="4" y="318.47" class="st4" v:langID="1041"><v:paragraph/><v:tabList/>RESET(STOP MOTOR)</text>		</g>
+		<g id="shape26-60" v:mID="26" v:groupContext="shape" transform="translate(-292.003,314.954) rotate(-90)">
+			<title>シート.26</title>
+			<desc>WRITE GATE</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="66.7097" cy="315.466" width="133.42" height="8.36364"/>
+			<rect x="0" y="311.284" width="133.419" height="8.36364" class="st2"/>
+			<text x="60.98" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>WRITE GATE</text>		</g>
+		<g id="shape27-63" v:mID="27" v:groupContext="shape" transform="translate(-268.295,314.954) rotate(-90)">
+			<title>シート.27</title>
+			<desc>SCAN MEDIA(MOTOR)</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="66.7097" cy="315.466" width="133.42" height="8.36364"/>
+			<rect x="0" y="311.284" width="133.419" height="8.36364" class="st2"/>
+			<text x="9.6" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>SCAN MEDIA(MOTOR)</text>		</g>
+		<g id="shape28-66" v:mID="28" v:groupContext="shape" transform="translate(-245.805,319.273) rotate(-90)">
+			<title>シート.28</title>
+			<desc>WRITE DATA</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="67.982" cy="315.466" width="135.97" height="8.36364"/>
+			<rect x="0" y="311.284" width="135.964" height="8.36364" class="st2"/>
+			<text x="63.31" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>WRITE DATA</text>		</g>
+		<g id="shape29-69" v:mID="29" v:groupContext="shape" transform="translate(-225.061,319.273) rotate(-90)">
+			<title>シート.29</title>
+			<desc>WRITE PROTECT</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="67.982" cy="315.466" width="135.97" height="8.36364"/>
+			<rect x="0" y="311.284" width="135.964" height="8.36364" class="st2"/>
+			<text x="40.13" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>WRITE PROTECT</text>		</g>
+		<g id="shape30-72" v:mID="30" v:groupContext="shape" transform="translate(-203.098,319.273) rotate(-90)">
+			<title>シート.30</title>
+			<desc>READ DATA</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="67.982" cy="315.466" width="135.97" height="8.36364"/>
+			<rect x="0" y="311.284" width="135.964" height="8.36364" class="st2"/>
+			<text x="69" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>READ DATA</text>		</g>
+		<g id="shape31-75" v:mID="31" v:groupContext="shape" transform="translate(-177.645,319.273) rotate(-90)">
+			<title>シート.31</title>
+			<desc>READY</desc>
+			<v:textBlock v:margins="rect(4,4,4,4)" v:tabSpace="42.5197"/>
+			<v:textRect cx="67.982" cy="315.466" width="135.97" height="8.36364"/>
+			<rect x="0" y="311.284" width="135.964" height="8.36364" class="st2"/>
+			<text x="95.35" y="319.07" class="st5" v:langID="1041"><v:paragraph v:horizAlign="2"/><v:tabList/>READY</text>		</g>
+		<g id="shape33-78" v:mID="33" v:groupContext="shape" transform="translate(335.321,185.619) rotate(90)">
+			<title>シート.33</title>
+			<path d="M0 319.65 L68.03 319.65" class="st6"/>
+		</g>
+		<g id="shape34-81" v:mID="34" v:groupContext="shape" transform="translate(356.581,185.619) rotate(90)">
+			<title>シート.34</title>
+			<path d="M0 319.65 L117.46 319.65" class="st6"/>
+		</g>
+		<g id="shape35-84" v:mID="35" v:groupContext="shape" transform="translate(448.707,188.17) rotate(90)">
+			<title>シート.35</title>
+			<path d="M0 319.65 L35.43 319.65" class="st6"/>
+		</g>
+		<g id="shape36-87" v:mID="36" v:groupContext="shape" transform="translate(425.179,64.1051) rotate(89.9657)">
+			<title>シート.36</title>
+			<path d="M0 319.65 L49.89 319.65" class="st6"/>
+		</g>
+		<g id="shape37-90" v:mID="37" v:groupContext="shape" transform="translate(450.154,14.5955) rotate(90)">
+			<title>シート.37</title>
+			<path d="M0 319.65 L99.02 319.65" class="st6"/>
+		</g>
+	</g>
+</svg>

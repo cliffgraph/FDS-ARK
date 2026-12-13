@@ -1,0 +1,12 @@
+﻿このフォルダ内で、NEXTOR3で使用されるFDS-ARK用デバイスドライバをビルドします。
+ビルドにはアセンブラ（AILZ80ASM.exe）が必要です。
+AILZ80ASM.exeを入手してください
+
+In this folder, you will build the device driver for FDS-ARK, which is used with NEXTOR3.
+An assembler (AILZ80ASM.exe) is required for the build.
+Please obtain AILZ80ASM.exe.
+
+AILZ80ASM
+https://github.com/AILight/AILZ80ASM
+
+

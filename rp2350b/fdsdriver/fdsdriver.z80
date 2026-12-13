@@ -1,0 +1,914 @@
+; @title FDS device driver for Nextor3.beta1,beta2
+; @auther Harumakkin
+;
+; @referto
+; Nextor 3.0 Driver Development Guide.
+; https://github.com/Konamiman/Nextor/blob/v3.0/docs/Nextor%203.0%20Driver%20Development%20Guide.md
+
+
+include "dos_errors.inc"
+
+; Result codes returned by the DRIVER/DEVICE_QUERY driver routines (in register A).
+RESULT_OK						equ	0x00	;Subfunction completed successfully
+RESULT_TRUNCATED_STRING			equ	0x01	;Returned string was truncated
+RESULT_INVALID_DEVICE			equ	0x02	;Specified device is invalid
+RESULT_INIT_ERROR				equ	0x03	;Driver initialization failed
+RESULT_NOT_IMPLEMENTED			equ	0xff	;Subfunction not implemented
+
+; command
+IFCMD:
+	.NONE				equ 0x00	; none
+	.INITIALIZE			equ 0x01	; 初期化処理の実行を要求する
+	.READ_SECTOR		equ 0x02	; デバイスからセクタデータを読み出すことを要求する
+	.WRITE_SECTOR		equ 0x03	; デバイスへセクタデータを書き込むことを要求する
+	.FORMAT				equ 0x04	; デバイスへフォーマットの実行を要求する
+	.STOP_MOTOR			equ 0x05	; モーターを停止させることを要求する
+	.MEDIA_STATUS		equ	0x06	; メディアの有無
+	.CHECK_WRITEPROTECT	equ	0x07	; ライトプロテクトがONかチェックする
+	.GET_DEVICE_PARAMS	equ 0x08	; Get device parameters
+	.PRINT_PARAMS		equ	0xF0	; デバッグ機能：値の引き渡し
+
+FDSFORMATTYPE:
+	.NONE				equ 0x00	;
+	.FAT12				equ 0x01	; FAT12 file system format.
+	.ZEROFILL			equ 0x02	; Fill-Zero format.				(将来対応)
+	.NOMAG				equ 0x03	; No magnetic reversal format.	(将来対応)
+
+org 4000h
+	dbfil	256
+
+;================================================================================================
+; DRIVER ENTRY Tables
+;================================================================================================
+org 4100h
+DRIVER_START:
+	; Driver signature
+	db	"NEXTORv3_DRIVER",0		; Indicates that it is a NEXTOR3 device driver.
+	; Jump table
+	jp	TIMER_INT
+	jp	OEMSTAT
+	jp	BASDEV
+	jp	EXTBIO
+	jp	DRIVER_QUERY
+	jp	DEVICE_QUERY
+	jp	CUSTOM_DRIVER_QUERY
+	jp  CUSTOM_DEVICE_QUERY
+	jp	READ_WRITE
+	jp	RESERVED_0
+	jp	RESERVED_1
+	jp	RESERVED_2
+	jp	DIRECT_0
+	jp	DIRECT_1
+	jp	DIRECT_2
+	jp	DIRECT_3
+	jp	DIRECT_4
+
+;-----------------------------------------------------------------
+; Timer interrupt routine
+;	@note The fds-driver does not use interrupts.
+;-----------------------------------------------------------------
+TIMER_INT:
+	ret
+	ret
+	ret
+
+;-----------------------------------------------------------------
+; Handler for BASIC expanded statement ("CALL") handler.
+;	@note Do not implement custom CALL commands.
+;-----------------------------------------------------------------
+OEMSTAT:
+	scf
+	ret
+	ret
+
+;-----------------------------------------------------------------
+; Handler for BASIC expanded devices.
+;	@note It does not provide BASIC expanded devices.
+;-----------------------------------------------------------------
+BASDEV:
+	scf
+	ret
+	ret
+
+
+;-----------------------------------------------------------------
+; Extended BIOS hook.
+;	@note The driver does not hook the extended BIOS.
+;-----------------------------------------------------------------
+EXTBIO:
+	ret
+	ret
+	ret
+
+;-----------------------------------------------------------------
+;* Jump table entries reserved for future use.
+;-----------------------------------------------------------------
+RESERVED_0:
+RESERVED_1:
+RESERVED_2:
+	ret
+
+;-----------------------------------------------------------------
+; Direct device access routines.
+; 	@note It does not implement the DIRECT access.
+;-----------------------------------------------------------------
+DIRECT_0:
+	ret
+	ret
+	ret
+DIRECT_1:
+	ret
+	ret
+	ret
+DIRECT_2:
+	ret
+	ret
+	ret
+DIRECT_3:
+	ret
+	ret
+	ret
+DIRECT_4:
+	ret
+	ret
+	ret
+
+;-----------------------------------------------------------------
+; Driver query
+;    Input:  A = Query index
+;            F, BC, DE, HL = Depends on the query
+;    Output: A = Error code:
+;                RESULT_OK: success
+;                RESULT_NOT_IMPLEMENTED: query not implemented
+;                Others: depends on the query
+;            F, BC, DE, HL = Depends on the query
+;-----------------------------------------------------------------
+DRIVER_QUERY:
+	.start
+		dec		A
+		jp		z, DO_DRVQ_GET_VERSION
+		dec		A
+		jp		z, DO_DRVQ_GET_STRING
+		dec		A
+		jp		z, DO_DRVQ_GET_INIT_PARAMS
+		dec		A
+		jp		z, DO_DRVQ_INIT
+		dec 	A
+		jp		z, DO_DRVQ_GET_MAX_DEVICE
+		dec 	A
+		jp		z, DO_DRVQ_INIT_RAM
+		dec		A
+		jp		z, DO_DRVQ_SHUTDOWN_RAM
+		;
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;------------------------------
+; Driver query 1: Get driver version number
+;
+; Input:  A = 1
+; Output: A = RESULT_OK or RESULT_NOT_IMPLEMENTED
+;         Version in B.C.D (if A=RESULT_OK)
+;
+; Note: Same as the Nextor 2 DRV_VERSION, but version is now returned
+; in B.C.D instead of A.B.C, and an error code is returned in A.
+;------------------------------
+DO_DRVQ_GET_VERSION:
+	.start
+		ld		BC, 0x0001	; ex) 1.2.3 -> B=1.C=2.D=3
+		ld		D,	0x00
+		xor		A			; RESULT_OK
+		ret
+
+;------------------------------
+; Driver query 2: Get driver information string
+;
+; Input:  B  = String index:
+;              1: Driver name
+;              2: Driver author name
+;              3: Hardware name
+;              4: Hardware author name
+;              5: Serial number
+;        D  = Buffer size
+;        HL = Buffer address
+; Output: A = RESULT_OK: ok, full string provided
+;             RESULT_TRUNCATED_STRING: string was truncated due to buffer size too short
+;             RESULT_NOT_IMPLEMENTED: requested string not available
+;
+; String is always provided zero-terminated, so the max effective string length is 254.
+;------------------------------
+DO_DRVQ_GET_STRING:
+	.start
+		ld		A, B
+		ld		B, D
+		ex		DE, HL
+	;Driver name
+		dec		A
+		ld		HL, .str_driver_name
+		jp		z, TOOLS_OUTPUT_STRING
+	;Driver author
+		dec		A
+		ld		HL, .str_driver_author
+		jp		z, TOOLS_OUTPUT_STRING
+	;Hardware name
+		dec		A
+		ld		HL, .str_hardware_name
+		jp		z, TOOLS_OUTPUT_STRING
+	;Hardware author
+		dec		A
+		ld		HL, .str_driver_author
+		jp		z, TOOLS_OUTPUT_STRING
+	;
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+	.str_driver_name 		db "FDS-ARK DRIVER",0
+	.str_driver_author		db "harumakkin",0
+	.str_hardware_name		db "FDS-ARK", 0
+
+;------------------------------
+; Driver query 3: Get driver initialization parameters
+;
+; Input:  HL = Amount of work area available to allocate
+;         B  = Number of available drives in the system (???)
+;         C  = Flags:
+;              5: set if user is requesting reduced drive count (by pressing the 5 key)
+;              Others: 0
+;         DE = Address of a routine for printing a character	 
+; Output: A  = RESULT_OK, RESULT_INIT_ERROR or RESULT_NOT_IMPLEMENTED
+;         B  = Flags
+;              0: TIMER_INT should be hooked
+;              1: EXTBIO should be hooked
+;              2-7: Must be zero
+;         HL = Space required in page 3
+;
+; If RESULT_NOT_IMPLEMENTED is returned, B=0 and HL=0 is assumed.
+; RESULT_INIT_ERROR will cause the "initialize driver" call to be skipped
+; and the driver to be ignored (not counted as an existing Nextor kernel).
+;
+; Note: this is the same as Nextor 2 DRV_INIT when called with A=0, except that
+; TIMER_INT flag is returned in B, not in Cy; an error code is returned in A;
+; and DE is passed at input.
+;------------------------------
+DO_DRVQ_GET_INIT_PARAMS:
+	.start
+		ld		B, 0b00000000	; bit0 = TIMER_INT should be hooked
+								; bit1 = EXTBIO should be hooked
+								; bit2-7 = Must be zero.
+		ld		HL, 0			; 0 = Allocate an 8-byte work area within Page 3.
+		xor		A				; RESULT_OK
+		ret
+
+;------------------------------
+; Driver query 4: Initialize driver
+;
+; Input:  HL = Amount of work area allocated for the driver in page 3
+;         C  = Flags:
+;              5: set if user is requesting reduced drive count (by pressing the 5 key)
+;              Others: 0
+;         DE = Address of a routine for printing a character
+; Output: A  = RESULT_OK, RESULT_INIT_ERROR or RESULT_NOT_IMPLEMENTED
+;
+; RESULT_NOT_IMPLEMENTED is interpreted as equivalent to RESULT_OK.
+; RESULT_INIT_ERROR will cause the driver to be ignored (not counted as an existing Nextor kernel).
+;
+; Note: this is the same as Nextor 2 DRV_INIT when called with A=1, except that number of
+; allocated drives is not passed in B, DE is passed at input, and an error code can be returned.
+;------------------------------
+DO_DRVQ_INIT:
+	.start
+	;	ld		HL, .init_message
+	;	call	PRINT_WITH_DE
+	;
+	.open_the_ark
+		ld		HL, .str_magic_word
+		ld		DE, FDSARK_IF.magic_word
+		ld		BC, 12
+		ldir
+	; マジックワードが書き込めない場合は、ここで無限ループ
+		ld		HL, FDSARK_IF.magic_word
+		ld		A, (.str_magic_word)
+	.@1
+		cp		(HL)
+		jr		nz, .@1
+	;
+		ld		A, IFCMD.INITIALIZE
+		call	FUNC_CMD_TO_FDSARK		; 2026/08/26 現在、RESULT_OKしか返さない
+	.success
+		xor		A						; RESULT_OK
+		ret
+	; .fail
+	; 	ld		A, RESULT_INIT_ERROR	; 初期処理を失敗した
+	; 	ret
+	.str_magic_word
+		db "OPEN THE ARK"
+
+;------------------------------
+; Driver query 5: Get maximum supported device number
+;
+; Input:  -
+; Output: A = RESULT_OK or RESULT_NOT_IMPLEMENTED
+;         B = Maximum supported device number
+;
+; RESULT_NOT_IMPLEMENTED is equivalent to returning RESULT_OK and B=4.
+;------------------------------
+DO_DRVQ_GET_MAX_DEVICE:
+	.start
+		ld		B, 4
+		ld		A, RESULT_OK
+		ret
+
+;------------------------------
+;Driver query 6: Initialize RAM driver
+;
+;Input:  DE = Address of a routine for printing a character
+;        B  = RAM slot number where the driver is located
+;        C  = RAM segment number where the driver is located
+;Output: A  = RESULT_OK, RESULT_INIT_ERROR or RESULT_NOT_IMPLEMENTED
+;        B  = Flags
+;             0: TIMER_INT should be hooked
+;             1: EXTBIO should be hooked
+;             2-7: Must be zero
+;
+; If RESULT_NOT_IMPLEMENTED is returned, B=0 is assumed.
+;------------------------------
+DO_DRVQ_INIT_RAM:
+	.start
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;------------------------------
+; Driver query 7: Shutdown RAM driver
+;
+; Input:  DE = Address of a routine for printing a character
+; Output: A  = RESULT_OK or RESULT_NOT_IMPLEMENTED
+;------------------------------
+DO_DRVQ_SHUTDOWN_RAM:
+	.start
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;-----------------------------------------------------------------
+; Device query
+;    Input:  A = Query index
+;            C = Device number
+;            F, B, DE, HL = Depends on the query
+;    Output: A = Error code:
+;                RESULT_OK: success
+;                RESULT_INVALID_DEVICE: Invalid device number
+;                RESULT_NOT_IMPLEMENTED: query not implemented
+;                Others: depends on the query
+;            F, BC, DE, HL = Depends on the query
+;-----------------------------------------------------------------
+DEVICE_QUERY:
+	.start
+		dec		A
+		jr	 	z, DO_DEVQ_GET_STRING
+		dec		A
+		jr	 	z, DO_DEVQ_GET_PARAMS
+		dec		A
+		jr	 	z, DO_DEVQ_GET_STATUS
+		dec		A
+		jr	 	z, DO_DEVQ_GET_AVAILABILITY
+		dec		A
+		jr	 	z, DO_DEVQ_GET_FORMAT_CHOICES
+		dec		A
+		jp	 	z, DO_DEVQ_DO_FORMAT
+		dec		A
+		jp	 	z, DO_DEVQ_STOP_MOTOR
+		ld	 	A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;------------------------------
+; Device query 1: Get device information string
+;
+; Input:  B  = String index:
+;              1: Manufacturer name
+;              2: Medium name
+;              3: Serial number
+;              4: Device name
+;         D  = Buffer size
+;         HL = Buffer address
+; Output: A = RESULT_OK: ok, full string provided
+;            RESULT_TRUNCATED_STRING: string was truncated due to buffer size too short
+;            RESULT_INVALID_DEVICE: device does not exist
+;            RESULT_NOT_IMPLEMENTED: requested string not available
+;
+; String is always provided zero-terminated, so the max effective string length is 254.
+;
+; Note: this is the same as Nextor 2 DEV_INFO (minus B=0 at input), but device id
+; is passed in C instead of A, there's the buffer size parameter, and error codes differ.
+;------------------------------
+DO_DEVQ_GET_STRING:
+	.start
+		ld		A, RESULT_INVALID_DEVICE
+		ret
+
+
+;------------------------------
+; Device query 2: Get device parameters
+;
+; Input:  HL = Buffer address, 0 for not returning info (only return error code)
+;		  C  = Device number
+; Output: A =  RESULT_OK: ok, device information provided
+;              RESULT_INVALID_DEVICE: device does not exist
+;              RESULT_NOT_IMPLEMENTED: query not implemented
+;
+; On success, buffer filled with the following information:
+;
+; +0 (1): Device type:
+;         0: Block device
+;         1: CD or DVD reader or recorder
+;         2-254: Unused. Additional codes may be defined in the future.
+;         255: Other
+; +1 (2): Sector size, 0 if this information does not apply or is
+;         not available.
+; +3 (4): Total number of available sectors.
+;         0 if this information does not apply or is not available.
+; +7 (1): Flags:
+;         bit 0: 1 if the device is removable.
+;         bit 1: 1 if the device is read only. A device that can dynamically
+;                  be write protected or write enabled is not considered
+;                  to be read-only.
+;         bit 2: 1 if the device is a floppy disk drive.
+;         bit 3: 1 if this device shouldn't be used for automapping.
+;         bits 4-7: must be zero.
+; +8 (2): Number of cylinders
+; +10 (1): Number of heads
+; +11 (1): Number of sectors per track
+;
+;RESULT_NOT_IMPLEMENTED is interpreted as a block device with 512 byte sectors, unknown total number of sectors, and flags equal to 0.
+;
+;This is the same as Nextor 2 LUN_INFO, but device id is passed in C instead of A, there's no LUN index, and error codes differ.
+;Also HL=0 at input must be supported.
+;------------------------------
+DO_DEVQ_GET_PARAMS:
+	.start
+		ld		A, C
+		ld		(FDSARK_IF_GET_DEVICE_PARAMS.device_no), A
+		ld		A, IFCMD.GET_DEVICE_PARAMS
+		call	FUNC_CMD_TO_FDSARK						; ドライバに問合せ
+		ld		A, (FDSARK_IF_GET_DEVICE_PARAMS.result_code)
+		or		A
+		jr		nz, .done
+	;
+		ld		A, H	; この時点で、HL==0なら、RESULT_OKを返して終了する
+		or		L
+		jr		z, .resultok
+	;
+		ld		D, H			; dest.
+		ld		E, L
+		ld		HL, FDSARK_IF_GET_DEVICE_PARAMS.device_type		; src.
+		ld		BC, 12											; size
+		ldir	
+	.resultok
+		ld 		A, RESULT_OK
+	.done
+		ret
+	; .params
+	; 	db	0x00		; Device type, 0=Block device
+	; 	dw	512			; Sector size
+	; 	db	104,0,0,0	; Total number of available sectors.
+	; 	db	0b00000101	; Flags
+	; 	; (The following parameters are not used in the current version of Nextor.Therefore, their value is 0.)
+	; 	dw	0			; Number of cylinders.
+	; 	db	0			; Number of heads.
+	; 	db	0			; Number of sectors per track.
+
+;------------------------------
+; Device query 3: Get device status
+;
+; Input: -
+; Output: A = RESULT_OK: ok, device information provided
+;             RESULT_INVALID_DEVICE: device does not exist
+;             RESULT_NOT_IMPLEMENTED: query not implemented or device isn't removable
+;         B = Status for the specified device:
+;             0: The device exists but is not available at the moment
+;                (typically this means: removable device with no medium inserted)
+;             1: The device is available and has not
+;                changed since the last status request.
+;             2: The device is available and has changed
+;                since the last status request
+;             3: The device is available, but it is not
+;                possible to determine whether it has been changed
+;                or not since the last status request.
+;
+; RESULT_NOT_IMPLEMENTED is interpreted as returning B=1.
+;
+; For fixed devices the routine can return either RESULT_NOT_IMPLEMENTED, or RESULT_OK and B=1.
+;
+; This is the same as Nextor 2 DEV_STATUS, but device id is passed in C instead of A, there's no LUN index, and error codes differ.
+; Also the behavior when input is a non existing device is different (previously it would return a status of 0, now it returns RESULT_INVALID_DEVICE).
+;------------------------------
+DO_DEVQ_GET_STATUS:
+	.start
+		ld		A, C
+		ld		(FDSARK_IF_MEDIA_STATUS.device_no), A
+	;
+		ld		A, IFCMD.MEDIA_STATUS
+		call	FUNC_CMD_TO_FDSARK						; ドライバに問合せ
+		ld		A, (FDSARK_IF_MEDIA_STATUS.status)
+		ld		B, A
+		ld		A, (FDSARK_IF_MEDIA_STATUS.result_code)
+		ret
+
+;------------------------------
+; Device query 4: Get device availability
+;
+; Input: -
+; Output: A = RESULT_OK: ok, device information provided
+;             RESULT_INVALID_DEVICE: device does not exist
+;             RESULT_NOT_IMPLEMENTED: query not implemented or device isn't removable
+;         B = Status for the specified device:
+;             0: The device exists but is not available at the moment
+;                (typically this means: removable device with no medium inserted)
+;             1: The device is available
+;
+; RESULT_NOT_IMPLEMENTED is interpreted as returning B=1.
+;
+; Note: this is the same as "Get device status" but it only returns B=0 or B=1,
+; and it does not change the internal "changed" status of the device.
+;------------------------------
+DO_DEVQ_GET_AVAILABILITY:
+	.start
+		ld		A, C
+		ld		(FDSARK_IF_MEDIA_STATUS.device_no), A
+	;
+		ld		A, IFCMD.MEDIA_STATUS
+		call	FUNC_CMD_TO_FDSARK						; ドライバに問合せ
+		ld		A, (FDSARK_IF_MEDIA_STATUS.status)
+		or		A
+		jr		z, .@1
+		ld		A, 0x01
+	.@1
+		ld		B, A
+		ld		A, (FDSARK_IF_MEDIA_STATUS.result_code)
+		ret
+
+;------------------------------
+; Device query 5: Get format choices for a floppy disk device
+;
+; Input:  DE = Buffer size (used if B=255 is returned)
+;         HL = Buffer address (used if B=255 is returned)
+; Output: A = RESULT_OK: ok, format information provided
+;             RESULT_INVALID_DEVICE: device does not exist
+;             RESULT_NOT_IMPLEMENTED: not a floppy disk, 
+;                                    or formatting not supported
+;             RESULT_TRUNCATED_STRING: string was truncated due to buffer size too short
+;         B = Choices:
+;             0: Only one format choice available
+;             1: Single side / double side, double density
+;             2: Single side / double side DD / double side HD
+;             255: Driver has written a custom null-terminated choice
+;                  string to the buffer at HL
+;
+;------------------------------
+DO_DEVQ_GET_FORMAT_CHOICES:
+	.start
+		ld		B, 0			; 選択はなし
+		ld		A, RESULT_OK
+		ret
+
+;------------------------------
+; Device query 6: Format a floppy disk device
+;
+; Input:  B  = Choice number (1-9, as chosen by user from choice string)
+;		  C  = Device number
+; Output: A = RESULT_OK: ok, disk has been formatted
+;             RESULT_INVALID_DEVICE: device does not exist
+;             RESULT_NOT_IMPLEMENTED: the device is not a floppy disk,
+;                                    formatting is not supported,
+;                                    or the choice number is invalid.
+;
+; The driver should format the floppy disk according to the selected choice.
+; Choice numbers correspond to the format choices returned by query 5.
+;
+; Disk parameters (MSX-DOS 1 compatible boot sector, FAT, root directory)
+; must be initialized by this routine upon succesful formatting.
+;------------------------------
+DO_DEVQ_DO_FORMAT:
+	.start
+		ld		A, C
+		ld		(FDSARK_IF_FORMAT.device_no), A
+	;
+		ld		A, FDSFORMATTYPE.FAT12			; FAT12、ZEROFILL、NOMAG　の３つのうち現状は、FAT12固定
+		ld		(FDSARK_IF_FORMAT.format_type), A
+		ld		A, IFCMD.FORMAT
+		call	FUNC_CMD_TO_FDSARK
+		ld		A, (FDSARK_IF_FORMAT.result_code)
+		ret
+
+;------------------------------
+; Device query 7: Stop the floppy disk drive motor
+;
+; Input:  -
+; Output: RESULT_OK: ok, motor has been stopped
+;         RESULT_INVALID_DEVICE: device does not exist
+;         RESULT_NOT_IMPLEMENTED: the device is not a floppy disk
+;                                or stopping the drive motor is not supported
+;------------------------------
+DO_DEVQ_STOP_MOTOR:
+	.start
+		ld		A, C
+		ld		(FDSARK_IF_STOP_MOTOR.device_no), A
+	;
+		ld		A, IFCMD.STOP_MOTOR
+		call	FUNC_CMD_TO_FDSARK
+	;
+		ld		A, (FDSARK_IF_STOP_MOTOR.result_code)
+		ld 		A, RESULT_OK
+		ret
+
+;-----------------------------------------------------------------
+; Custom driver query
+; Input:  A = Query index
+;         F, BC, DE, HL = Depends on the query
+; Output: A = Error code:
+;             RESULT_OK: success
+;             RESULT_NOT_IMPLEMENTED: query not implemented
+;             Others: depends on the query
+;         F, BC, DE, HL = Depends on the query
+;-----------------------------------------------------------------
+CUSTOM_DRIVER_QUERY:
+	.start
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;-----------------------------------------------------------------
+; Custom device query
+; Input:  A = Query index
+;         F, BC, DE, HL = Depends on the query
+; Output: A = Error code:
+;             RESULT_OK: success
+;             RESULT_NOT_IMPLEMENTED: query not implemented
+;             Others: depends on the query
+;         F, BC, DE, HL = Depends on the query
+;-----------------------------------------------------------------
+CUSTOM_DEVICE_QUERY:
+	.start
+		ld		A, RESULT_NOT_IMPLEMENTED
+		ret
+
+;-----------------------------------------------------------------
+;Read or write logical sectors from/to a device
+;
+;Input:    Cy=0 to read, 1 to write
+;          A = Device number, 1 to 255
+;          B = Number of sectors to read or write
+;          C = Media descriptor byte from the DPB if the device
+;              is a floppy disk drive, zero otherwise
+;          HL = Source or destination memory address for the transfer
+;          DE = Address where the 4 byte sector number is stored.
+;Output:   A = Error code (the same codes of MSX-DOS are used):
+;              0: Ok
+;              .IDEVN: Invalid device number
+;              .NRDY: Not ready
+;              .DISK: General unknown disk error
+;              .DATA: CRC error when reading
+;              .RNF: Sector not found
+;              .UFORM: Unformatted disk
+;              .WPROT: Write protected media, or read-only device
+;              .WRERR: Write error
+;              .NCOMP: Incompatible disk.
+;              .SEEK: Seek error.
+;          B = Sectors successfully transferred
+;-----------------------------------------------------------------
+READ_WRITE:
+	.start
+		jr		c, .write_action
+
+	.read_action
+		; デバイス番号
+		ld		(FDSARK_IF_READ_SECTOR.device_no), A
+		; 先頭セクタ番号を得る
+		push	HL
+		ld		A, (DE)
+		ld		L, A
+		inc		DE
+		ld		A, (DE)
+		ld		H, A
+		ld		(FDSARK_IF_READ_SECTOR.sector_no), HL
+		;
+		pop		HL
+		; 格納先アドレス
+		ld		D, H
+		ld		E, L
+		; 読み出し開始
+		ld		C, 0	; 読み出しセクタ数カウンタ
+	.@1
+		push	BC
+		ld		A, IFCMD.READ_SECTOR
+		call	FUNC_CMD_TO_FDSARK
+		ld		HL, FDSARK_IF_READ_SECTOR.bin
+		ld		BC, 512
+		ldir									; loop ( BC ) { *(DE++) <- *(HL++) }
+		pop		BC
+		inc		C
+		;
+		ld		A, (FDSARK_IF_READ_SECTOR.result_code)
+		or		A
+		jr		nz, .fail
+		;
+		ld		HL, (FDSARK_IF_READ_SECTOR.sector_no)
+		inc		HL
+		ld		(FDSARK_IF_READ_SECTOR.sector_no), HL
+		djnz	.@1
+		ld		B, C	; B = 読み出したセクタ数
+		xor		A		; A = OK!
+		jr		.done
+
+	.write_action
+		; デバイス番号
+		ld		(FDSARK_IF_WRITE_SECTOR.device_no), A
+		; 先頭セクタ番号を得る
+		push	HL
+		ld		A, (DE)
+		ld		L, A
+		inc		DE
+		ld		A, (DE)
+		ld		H, A
+		ld		(FDSARK_IF_WRITE_SECTOR.sector_no), HL
+		pop		HL		; 書込みデータが格納されている先頭のアドレス -> HL
+		; 書込み開始
+		ld		C, 0	; 書込みセクタ数カウンタ
+	.@2
+		push	BC
+		ld		DE, FDSARK_IF_WRITE_SECTOR.bin
+		ld		BC, 512
+		ldir									; loop ( BC ) { *(DE++) <- *(HL++) }
+		ld		A, IFCMD.WRITE_SECTOR
+		call	FUNC_CMD_TO_FDSARK
+		pop		BC
+		inc		C
+		ld		A, (FDSARK_IF_WRITE_SECTOR.result_code)
+		or		A
+		jr		nz, .fail	; OK以外なら即終了　errno -> A
+		;
+		push	HL
+		ld		HL, (FDSARK_IF_WRITE_SECTOR.sector_no)
+		inc		HL
+		ld		(FDSARK_IF_WRITE_SECTOR.sector_no), HL
+		pop		HL
+		djnz	.@2
+		ld		B, C	; B = 書き出したセクタ数
+		xor		A		; A = OK
+	.done
+	.fail
+		ret
+
+;-----------------------------------------------------------------------------
+; from "Nextor/sdk/asm/code/output_string.asm"
+;-----------------------------------------------------------------------------
+;
+; Copy a zero-terminated string to a destination buffer with a length limit.
+; The terminator zero is included in the maximum length; if the source string
+; does not fit, the destination is truncated and zero-terminated.
+;
+; Input:  HL = Source string (zero-terminated)
+;         DE = Destination buffer
+;         B  = Maximum length including the terminator
+; Output: A  = RESULT_OK or RESULT_TRUNCATED_STRING
+;         DE = Pointer to the terminator zero in the destination
+;              (undefined when B=0 since no terminator could be written)
+; Modifies: AF, B, DE, HL
+
+TOOLS_OUTPUT_STRING:
+	.start
+		ld		A, B
+		or		A
+		jr		nz, .output_string_loop
+		ld		A, RESULT_TRUNCATED_STRING
+		ret
+
+	.output_string_loop
+		ld		A, (hl)
+		or		A
+		ld		(DE), A
+		ret		z		;A=0=RESULT_OK
+
+		inc		HL
+		inc		DE
+		djnz	.output_string_loop
+
+		dec		DE
+		xor		A
+		ld		(DE), A
+		ld		A, RESULT_TRUNCATED_STRING
+		ret
+
+;=========================================
+; ライトプロテクトをチェックする
+;=========================================
+;		in 	A = device no
+;		out	A = 0=protect-off
+CHECK_WRITEPROTECT:
+	.start
+		push	BC
+		ld		(FDSARK_IF_CHECK_WRITEPROTECT.device_no), A
+		ld		A, IFCMD.CHECK_WRITEPROTECT
+		call	FUNC_CMD_TO_FDSARK
+		ld		A, (FDSARK_IF_CHECK_WRITEPROTECT.status)
+		pop		BC
+		ret
+
+;=========================================
+; PICO側へコマンドを送信する
+;=========================================
+FUNC_CMD_TO_FDSARK:
+	;	A=CMD
+	;	use A, C
+	.start
+		ld		C, A
+		xor		A
+		ld		(FDSARK_IF.cmd_res), A
+		ld		A, C
+		ld		(FDSARK_IF_BASE.code), A
+	.wait_res
+		ld		A, (FDSARK_IF.cmd_res)
+		cp		C
+		jr		nz, .wait_res
+		ret	
+
+;=========================================
+; 通信エリア
+;=========================================
+org 0x5000
+FDSARK_IF:
+	; ここにこの文字列を書き込むとPico側がコマンドを受け付けるモードになる
+	; それまではタダのROMとして動作する
+	.magic_word			ds	12	; "OPEN THE ARK"
+	;Command
+	; .cmd にコマンドを書く前に 0 にしておくこと。.cmdにコマンドを書き込んだ後、
+	; ここに.cmdに書き込んだ値と同じ値が格納される
+	.cmd_res			ds	1	; 
+	;
+	.cmds equ $
+
+
+org FDSARK_IF.cmds
+FDSARK_IF_BASE:
+	.code					ds	1		; IFCMD.*
+
+org FDSARK_IF.cmds
+FDSARK_IF_INITIALIZE:
+	.code					ds	1		; IFCMD.INITIALIZE
+
+org FDSARK_IF.cmds
+FDSARK_IF_READ_SECTOR:
+	.code					ds	1		; IFCMD.READ_SECTOR
+	.device_no				ds	1
+	.sector_no				ds	2
+	.result_code			ds	1
+	.bin					ds	512
+
+org FDSARK_IF.cmds
+FDSARK_IF_WRITE_SECTOR:
+	.code					ds	1		; IFCMD.WRITE_SECTOR
+	.device_no				ds	1
+	.sector_no				ds	2
+	.result_code			ds	1
+	.bin					ds	512
+
+org FDSARK_IF.cmds
+FDSARK_IF_FORMAT:
+	.code					ds	1		; IFCMD.FORMAT
+	.device_no				ds	1
+	.format_type			ds	1
+	.result_code			ds	1
+
+org FDSARK_IF.cmds
+FDSARK_IF_STOP_MOTOR:
+	.code					ds	1		; IFCMD.STOP_MOTOR
+	.device_no				ds	1
+	.result_code			ds	1
+
+org FDSARK_IF.cmds
+FDSARK_IF_MEDIA_STATUS:
+	.code					ds	1		; IFCMD.MEDIA_STATUS
+	.device_no				ds	1
+	.status					ds	1
+	.result_code			ds	1
+
+org FDSARK_IF.cmds
+FDSARK_IF_CHECK_WRITEPROTECT:
+	.code					ds	1		; IFCMD.CHECK_WRITEPROTECT
+	.device_no				ds	1
+	.status					ds	1		; 0 != PROTECT ON 
+
+org FDSARK_IF.cmds
+FDSARK_IF_GET_DEVICE_PARAMS:
+	.code					ds	1		; IFCMD.GET_DEVICE_PARAMS
+	.device_no				ds	1
+	.result_code			ds	1
+	.device_type			ds	1		; begin parameters(12 bytes)
+	.sector_size			ds	2
+	.num_sectors			ds	4
+	.flags					ds	1
+	.num_cylinders			ds	2
+	.num_heads				ds	1
+	.num_sectors_per_track	ds	1
+
+org FDSARK_IF.cmds
+FDSARK_IF_PRINT_PARAMS:
+	.code					ds	1		; IFCMD.PRINT_PARAMS
+	.value					ds	1
+

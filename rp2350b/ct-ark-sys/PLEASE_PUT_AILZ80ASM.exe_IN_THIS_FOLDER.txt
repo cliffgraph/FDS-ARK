@@ -1,0 +1,12 @@
+﻿このフォルダ内で、CT-ARK メニュープログラムをビルドします。
+ビルドにはアセンブラ（AILZ80ASM.exe）が必要です。
+AILZ80ASM.exeを入手してください
+
+Build the CT-ARK menu program within this folder.
+An assembler (AILZ80ASM.exe) is required for the build.
+Please obtain AILZ80ASM.exe.
+
+AILZ80ASM
+https://github.com/AILight/AILZ80ASM
+
+
